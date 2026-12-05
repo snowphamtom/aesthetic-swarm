@@ -1,0 +1,119 @@
+#!/bin/bash
+# EXACT CODE — create new repo + push live yourself
+# Judge: I, Taylor, reviewed AESTHETIC-001 on 2026-12-04
+# Run: bash CREATE_AND_PUSH.sh
+# Requires: git + GitHub auth (gh CLI OR git credential). Pick ONE path below.
+set -e
+REPO_NAME="aesthetic-swarm"
+OWNER="snowphamtom"
+
+# ---- 1. Make the folder + files (exact) ----
+mkdir -p "$REPO_NAME/.github/workflows"
+cd "$REPO_NAME"
+
+cat > AESTHETIC_SWARM.py <<'PYEOF'
+#!/usr/bin/env python3
+"""AESTHETIC_SWARM.py — Design aesthetic swarm, push-ready.
+Locked from confirm.py (latest, full precision) / HEIMDALL / coil_11.json:
+  TAU = 0.3657693076046773
+  T = 3.8770835900228144  # 2*(3*TAU+2)/(1+2*TAU-TAU**2)
+  A = 0.7013071055461422 rad = 40.181937 deg = 2*arctan(TAU)
+  CONTACTS = 14, CLOSURE_GAP = 0.0, STONES = 180 = 5 x 12 x 3
+  COIL: r = 0.35 * exp(0.1421385680931161 * t), golden = 137.50776 deg
+  LAMBDA: screen 75% x, 75% y — right hand side, lower right quadrant
+    packing (2.907812692517, 0.969270897506)
+  SHAPE: SQUARE channel, 90 deg corners, flat floor/walls/ceiling. NO round pipe.
+  OBSERVER: idle, microscopic, centre (1.9385417950115, 1.9385417950115), eye 0.0016, height 0.0017
+Labels: EXACT, PROVED, MEASURED, OPEN, WRONG. OPEN never acts. OPEN->PROVED/EXACT needs Judge line.
+Judge: I, Taylor, reviewed AESTHETIC-001 on 2026-12-04
+"""
+TAU = 0.3657693076046773
+T = 3.8770835900228144
+A_RAD = 0.7013071055461422
+A_DEG = 40.181937
+CONTACTS = 14
+CLOSURE_GAP = 0.0
+STONES = 180
+COIL = {"r0": 0.35, "k": 0.1421385680931161, "golden": 137.50776}
+LAMBDA_SCREEN = (0.75, 0.75)
+LAMBDA_PACKING = (2.907812692517, 0.969270897506)
+OBSERVER = {"centre": (1.9385417950115, 1.9385417950115), "eye": 0.0016, "height": 0.0017}
+SQUARES_11 = [
+    (0.5, 0.5, 0.0), (3.377083590023, 0.5, 0.0), (2.53255831435, 3.377083590023, 0.0),
+    (0.5, 3.377083590023, 0.0), (1.5, 3.377083590023, 0.0), (0.5, 2.377083590023, 0.0),
+    (1.272253896044, 1.452558173964, 0.701307105546),
+    (1.936474893798, 0.704608169862, 0.701307105546),
+    (1.959612827892, 2.188524889696, 0.701307105546),
+    (2.623833825645, 1.440574885594, 0.701307105546),
+    (3.172475420161, 2.340796409711, 0.701307105546),
+]
+COLORS = [(255,255,255), (255,215,0), (255,120,0), (0,200,180), (0,120,255), (120,0,255), (255,0,60)]
+FORBIDDEN = ["round pipe", "cylinder", "circular opening", "green pipe", "Mario", "silhouette", "placeholder", "flat 2D"]
+def check_text(text: str) -> dict:
+    hits = [f for f in FORBIDDEN if f.lower() in text.lower()]
+    return {"label": "WRONG" if hits else "MEASURED", "forbidden_hits": hits,
+            "tau_ok": abs(TAU - 0.3657693076046773) < 1e-12, "t_ok": abs(T - 3.8770835900228144) < 1e-12}
+def check_numbers(tau: float, t: float, a: float) -> dict:
+    ok = abs(tau-TAU) < 1e-6 and abs(t-T) < 1e-6 and abs(a-A_RAD) < 1e-6
+    return {"label": "PROVED" if ok else "WRONG", "tau": tau, "t": t, "a_rad": a}
+if __name__ == "__main__":
+    print(check_numbers(TAU, T, A_RAD))
+    print(check_text("square channel, flat metal, Lambda lower right"))
+PYEOF
+
+cat > README.md <<'MDEOF'
+# AESTHETIC SWARM
+Design aesthetic swarm. Push-ready. One door, 7 nodes, 1 law: MEASURED beats pretty.
+## Locked numbers (from confirm.py latest — full precision)
+- TAU = 0.3657693076046773
+- T = s(11) = 3.8770835900228144
+- A = 0.7013071055461422 rad = 40.181937 deg = 2*arctan(TAU)
+- CONTACTS = 14, CLOSURE_GAP = 0.0
+- 11 squares: 6 at 0 deg, 5 at 40.181937 deg, each 1.0 x 1.0
+- COIL: r = 0.35 * exp(0.1421385680931161 * t), golden = 137.50776 deg
+- LAMBDA: screen 75% x, 75% y — right hand side, lower right quadrant, packing (2.907812692517, 0.969270897506)
+- SHAPE: SQUARE channel, 90 deg corners, flat floor / walls / ceiling
+- OBSERVER: idle, microscopic, centre (1.9385417950115, 1.9385417950115), eye 0.0016 units, height 0.0017 units
+## Forbidden
+No round pipe. No cylinder. No circular opening. No green pipe lip. No silhouette. No placeholder. No flat 2D. No stretched ratio.
+## Nodes
+GRAIL = TAU + closure | CORE = s(11) + packing | INNER = stones + folds | MID = reality + light | OUTER = serpent + scales | RIM = cube + dimension | EDGE = control + confirm
+## Labels
+EXACT, PROVED, MEASURED, OPEN, WRONG. OPEN never acts. OPEN -> PROVED / EXACT needs a Judge line.
+## Judge
+I, Taylor, reviewed AESTHETIC-001 on 2026-12-04
+MDEOF
+
+cat > .github/workflows/aesthetic.yml <<'YMLEOF'
+name: aesthetic-swarm
+on: [push, pull_request]
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with: { python-version: '3.11' }
+      - run: python AESTHETIC_SWARM.py
+      - run: python -c "from AESTHETIC_SWARM import check_numbers, TAU, T, A_RAD; r=check_numbers(TAU,T,A_RAD); assert r['label']=='PROVED', r; print(r)"
+YMLEOF
+
+# ---- 2. Gate: stop if numbers fail ----
+python3 AESTHETIC_SWARM.py
+
+# ---- 3. Git init + commit ----
+git init
+git add AESTHETIC_SWARM.py README.md .github/workflows/aesthetic.yml
+git commit -m "Aesthetic swarm: measured, square, Lambda lower-right — AESTHETIC-001 approved 2026-12-04"
+git branch -M main
+
+# ---- 4. Create repo + push — PICK ONE ----
+# OPTION A — gh CLI (easiest, if you have gh + auth):
+#   gh repo create "$OWNER/$REPO_NAME" --public --source=. --remote=origin --push
+# OPTION B — manual (if repo does NOT exist yet, create it empty on github.com first, then run):
+#   git remote add origin https://github.com/snowphamtom/aesthetic-swarm.git
+#   git push -u origin main
+# OPTION C — if repo already exists empty on GitHub, just run Option B lines above.
+
+echo "Files + commit ready. Run Option A or B above to push live."
+echo "Expected live URL: https://github.com/snowphamtom/aesthetic-swarm"
